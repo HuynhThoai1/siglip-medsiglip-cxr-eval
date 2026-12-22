@@ -1,0 +1,30 @@
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Raw & large binary data
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*.csv
+data/processed/*.json
+data/processed/*.txt
+!data/processed/.gitkeep
+
+# Experiment outputs & numpy embeddings
+outputs/*
+!outputs/.gitkeep
+*.npy
+*.npz
+*.pt
+*.pth
+*.bin
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
