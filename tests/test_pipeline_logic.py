@@ -313,6 +313,21 @@ class TestPipelineLogic(unittest.TestCase):
 
             self.assertTrue((assets / "experiment_notes.md").is_file())
 
+            # Kiểm tra fallback khi Kaggle #1 không có nih_split_summary.csv và split_sha256.txt
+            orig_dist = pd.read_csv(assets / "tables" / "nih_dataset_distribution.csv")
+            (outputs / "kaggle_01" / "nih_split_summary.csv").unlink()
+            (outputs / "kaggle_01" / "split_sha256.txt").unlink()
+            assets_fb = tmp_path / "report_assets_fallback"
+            step5.analyze_and_export(outputs, assets_fb, nih_data_dir=nih_dir)
+            fb_dist_path = assets_fb / "tables" / "nih_dataset_distribution.csv"
+            fb_fig_path = assets_fb / "figures" / "nih_label_distribution.png"
+            self.assertTrue(fb_dist_path.is_file())
+            self.assertTrue(fb_fig_path.is_file())
+            pd.testing.assert_frame_equal(orig_dist, pd.read_csv(fb_dist_path))
+            fb_notes = (assets_fb / "experiment_notes.md").read_text(encoding="utf-8")
+            self.assertIn("Tập Validation NIH:", fb_notes)
+            self.assertIn("Tập Test NIH:", fb_notes)
+
     def test_all_scripts_and_notebooks_valid(self) -> None:
         py_files = [
             *sorted((CODE_ROOT / "src").glob("*.py")),

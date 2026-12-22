@@ -29,7 +29,7 @@ from src.config import (  # noqa: E402
     RESIZE_METHOD,
     TEXT_MAX_LENGTH,
 )
-from src.data import index_nih_image_paths  # noqa: E402
+from src.data import _summarize_split, build_nih_stats_dataframe, index_nih_image_paths  # noqa: E402
 from src.metrics import (  # noqa: E402
     compute_multilabel_auroc,
     evaluate_cifar10,
@@ -64,6 +64,8 @@ def _load_model_nih_outputs(run_dir: Path, model_key: str) -> Dict:
     meta = _load_json(run_dir / f"nih_{model_key}_meta.json")
     val_y = np.load(run_dir / "nih_val_y.npy")
     test_y = np.load(run_dir / "nih_test_y.npy")
+    val_meta_path = run_dir / "nih_val_meta.csv"
+    val_meta = pd.read_csv(val_meta_path) if val_meta_path.is_file() else None
     test_meta = pd.read_csv(run_dir / "nih_test_meta.csv")
     return {
         "val_emb": val_emb,
@@ -75,6 +77,7 @@ def _load_model_nih_outputs(run_dir: Path, model_key: str) -> Dict:
         "meta": meta,
         "val_y": val_y,
         "test_y": test_y,
+        "val_meta": val_meta,
         "test_meta": test_meta,
     }
 
@@ -138,10 +141,28 @@ def analyze_and_export(
         "",
     ]
 
+    val_meta = sig_data["val_meta"] if sig_data["val_meta"] is not None else med_data["val_meta"]
+    val_summary_fb = _summarize_split(val_meta, val_y) if val_meta is not None else None
+    test_summary_fb = _summarize_split(test_meta, test_y)
+
     if (k1_dir / "nih_split_summary.csv").is_file():
         split_df = pd.read_csv(k1_dir / "nih_split_summary.csv")
         split_df.to_csv(tables_dir / "nih_dataset_distribution.csv", index=False, encoding="utf-8")
         plot_nih_label_distribution(split_df, figures_dir / "nih_label_distribution.png")
+    elif val_summary_fb is not None:
+        # Dự phòng: tính trực tiếp từ output NB #2/#3 khi NB #1 không gắn dataset NIH
+        split_stats_fb = {"val": val_summary_fb, "test": test_summary_fb}
+        split_df = build_nih_stats_dataframe(split_stats_fb)
+        split_df.to_csv(tables_dir / "nih_dataset_distribution.csv", index=False, encoding="utf-8")
+        plot_nih_label_distribution(split_df, figures_dir / "nih_label_distribution.png")
+        print("[OK] Đã tự tính lại phân bố nhãn NIH từ output Kaggle #2/#3 (không cần chạy lại Kaggle #1).")
+
+    if val_summary_fb is not None:
+        notes_lines.extend([
+            f"- **Tập Validation NIH:** `{val_summary_fb['num_images']}` ảnh, `{val_summary_fb['num_patients']}` bệnh nhân (`No Finding`: `{val_summary_fb['no_finding_count']}`)",
+            f"- **Tập Test NIH:** `{test_summary_fb['num_images']}` ảnh, `{test_summary_fb['num_patients']}` bệnh nhân (`No Finding`: `{test_summary_fb['no_finding_count']}`)",
+            "",
+        ])
 
     if (k1_dir / "checkpoint_inspection.json").is_file():
         insp = _load_json(k1_dir / "checkpoint_inspection.json")
