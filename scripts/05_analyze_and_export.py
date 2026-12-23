@@ -67,12 +67,20 @@ def _load_model_nih_outputs(run_dir: Path, model_key: str) -> Dict:
     val_meta_path = run_dir / "nih_val_meta.csv"
     val_meta = pd.read_csv(val_meta_path) if val_meta_path.is_file() else None
     test_meta = pd.read_csv(run_dir / "nih_test_meta.csv")
+    meta = None
     if meta_path.is_file():
-        meta = _load_json(meta_path)
-    else:
-        # Khôi phục split_sha256 trực tiếp từ nih_val_meta.csv + nih_test_meta.csv nếu thiếu *_meta.json
+        try:
+            loaded = _load_json(meta_path)
+            if "split_sha256" in loaded:
+                meta = loaded
+            else:
+                print(f"[RECOVER] {meta_path.name} thiếu khóa split_sha256; sẽ khôi phục từ CSV meta.")
+        except (json.JSONDecodeError, ValueError, KeyError) as exc:
+            print(f"[RECOVER] {meta_path.name} bị lỗi/cắt cụt ({exc}); sẽ khôi phục split_sha256 từ CSV meta.")
+    if meta is None:
+        # Khôi phục split_sha256 trực tiếp từ nih_val_meta.csv + nih_test_meta.csv nếu thiếu/hỏng *_meta.json
         if val_meta is None:
-            raise FileNotFoundError(f"Thiếu cả {meta_path.name} và nih_val_meta.csv trong {run_dir}")
+            raise FileNotFoundError(f"Thiếu/hỏng {meta_path.name} và không có nih_val_meta.csv trong {run_dir}")
         recovered_sha = compute_split_sha256(
             val_meta["Image Index"].astype(str).tolist(),
             test_meta["Image Index"].astype(str).tolist(),
@@ -80,9 +88,9 @@ def _load_model_nih_outputs(run_dir: Path, model_key: str) -> Dict:
         meta = {
             "model_key": model_key,
             "split_sha256": recovered_sha,
-            "use_amp_fp16": "unknown (recovered without meta.json)",
+            "use_amp_fp16": "unknown (recovered from CSV meta)",
         }
-        print(f"[RECOVER] Thiếu {meta_path.name}; đã khôi phục split_sha256 từ CSV meta: {recovered_sha[:16]}...")
+        print(f"[RECOVER] Đã khôi phục split_sha256 cho {model_key} từ CSV meta: {recovered_sha[:16]}...")
     return {
         "val_emb": val_emb,
         "test_emb": test_emb,

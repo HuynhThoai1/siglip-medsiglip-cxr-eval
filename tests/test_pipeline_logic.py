@@ -358,6 +358,15 @@ class TestPipelineLogic(unittest.TestCase):
             rec_notes = (assets_rec / "experiment_notes.md").read_text(encoding="utf-8")
             self.assertIn(sha, rec_notes)
 
+            # Kiểm tra khôi phục khi *_meta.json bị ghi cắt cụt do lỗi JSONDecodeError
+            (outputs / "kaggle_02" / "nih_siglip384_meta.json").write_text('{"model_key": "siglip384", "size": ', encoding="utf-8")
+            (outputs / "kaggle_03" / "nih_medsiglip448_meta.json").write_text('{"model_key": "medsiglip448"}', encoding="utf-8")
+            assets_trunc = tmp_path / "report_assets_truncated"
+            step5.analyze_and_export(outputs, assets_trunc, nih_data_dir=nih_dir)
+            self.assertTrue((assets_trunc / "tables" / "nih_main_results_prompt_v1.csv").is_file())
+            trunc_notes = (assets_trunc / "experiment_notes.md").read_text(encoding="utf-8")
+            self.assertIn(sha, trunc_notes)
+
     def test_all_scripts_and_notebooks_valid(self) -> None:
         py_files = [
             *sorted((CODE_ROOT / "src").glob("*.py")),
