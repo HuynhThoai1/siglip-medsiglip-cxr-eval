@@ -1,88 +1,102 @@
-# Mã nguồn thực nghiệm: SigLIP-So400m-384 vs MedSigLIP-448
+# Khảo sát SigLIP-So400m-384 và MedSigLIP-448 trong phân loại ảnh zero-shot
 
-Bộ mã nguồn thực hiện đầy đủ các thí nghiệm đã cam kết trong Chương 1–3 của báo cáo đồ án **"Khảo sát Vision-Language Model SigLIP và ứng dụng mở rộng thành các VLM chuyên y khoa như MedSigLIP"**. Thiết kế tối ưu để chạy **song song trên 4 tài khoản Kaggle** ở độ chính xác gốc `float32` (`USE_AMP_FP16 = False`).
+Mã nguồn thực nghiệm cho đồ án môn **Xử lý ảnh và video số** — Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.
 
-## 1. Cấu trúc thư mục
+- **Đề tài:** Khảo sát Vision-Language Model SigLIP và ứng dụng mở rộng thành các VLM chuyên y khoa như MedSigLIP
+- **Giảng viên hướng dẫn:** TS. Lý Quốc Ngọc
+- **Nhóm thực hiện:**
+  - Huỳnh Chí Thoại (24120457)
+  - Lý Thái Thuận (24120460)
+  - Đặng Nhật Trường (24120481)
+
+## 1. Phạm vi thực nghiệm
+
+Giữ cố định trọng số của hai checkpoint cùng kiến trúc ViT-So400m/14 (`float32`, không huấn luyện lại):
+
+- `google/siglip-so400m-patch14-384` (ảnh `384x384`, 729 ô ảnh)
+- `google/medsiglip-448` (ảnh `448x448`, 1024 ô ảnh)
+
+Các phần chính trong mã nguồn:
+
+1. Đối chiếu cấu hình, tokenizer, tham số `(lambda, t, b)` và tensor nhánh văn bản giữa hai checkpoint.
+2. Phân loại đơn nhãn zero-shot trên tập kiểm thử CIFAR-10 (10.000 ảnh, đo Top-1 Accuracy).
+3. Phân loại đa nhãn zero-shot trên NIH ChestX-ray14 (chia tập theo `Patient ID`, không trùng bệnh nhân giữa Validation và Test):
+   - Đo AUROC từng bệnh lý và Mean AUROC (không dùng ngưỡng).
+   - Chọn ngưỡng riêng từng lớp `kappa_j` trên tập Validation, đánh giá Macro-F1 trên Test.
+   - So sánh hai bộ câu mô tả cố định (`prompt_v1`, `prompt_v2`).
+   - Khảo sát ba chiến lược ngưỡng (`val_per_class`, `val_global_single`, `fixed_prob_0.5`).
+   - Lọc 6 ca X-quang tiêu biểu phục vụ phân tích lỗi.
+4. Đo chi phí suy luận (thời gian tải mô hình, độ trễ, thông lượng, bộ nhớ GPU cực đại) của cả hai mô hình trên cùng một GPU (`Tesla T4`, `batch_size` 1, 8, 16, 32).
+
+## 2. Cấu trúc thư mục
 
 ```text
-code/
-├── README.md                          # Hướng dẫn chạy trên Kaggle & tổng hợp kết quả
-├── requirements.txt                   # Thư viện cần thiết
-├── data/
-│   ├── raw/                           # Dữ liệu gốc khi chạy local (bỏ qua trong git)
-│   └── processed/                     # Danh sách chia tập NIH, thống kê split, prompts.json
-├── src/                               # 5 module cốt lõi (gọn, rõ ràng, dễ đọc)
-│   ├── config.py                      # Hằng số, checkpoint, seed, resize, 2 bộ prompt cố định
-│   ├── data.py                        # Chia tập NIH theo Patient ID, Dataset PyTorch
-│   ├── model_utils.py                 # Nạp model, pad 64 token, trích xuất Z_I/Z_T, so nhánh text
-│   ├── metrics.py                     # Top-1 Acc, AUROC, chọn ngưỡng κ_j, Macro-F1, ablation
-│   └── plotting.py                    # Vẽ biểu đồ 300 DPI đồng bộ màu sắc Chương 2–3
-├── scripts/                           # 5 script chạy từng bước (có cờ --max_samples)
-│   ├── 01_inspect_and_cifar10.py      # Kaggle #1: Split stats + So nhánh text + CIFAR-10
-│   ├── 02_extract_nih_siglip384.py    # Kaggle #2: Trích xuất Z_I & Z_T (SigLIP-So400m-384)
-│   ├── 03_extract_nih_medsiglip448.py # Kaggle #3: Trích xuất Z_I & Z_T (MedSigLIP-448)
-│   ├── 04_benchmark_cost.py           # Kaggle #4: Đo Latency, Throughput, Peak VRAM (1 GPU)
-│   └── 05_analyze_and_export.py       # Bước 5 (CPU): Gộp kết quả & xuất report_assets/
-├── notebooks/                         # 5 notebook Kaggle mỏng bọc trực tiếp scripts/
-├── outputs/                           # Đầu ra trung gian từ 4 máy Kaggle (kaggle_01..04)
-├── report_assets/                     # Gói kết quả bàn giao cho nhóm viết Chương 4–5
-│   ├── tables/                        # Bảng số liệu CSV
-│   ├── figures/                       # Biểu đồ PNG 300 DPI
-│   └── experiment_notes.md            # Ghi chú tổng hợp tự động
+.
+├── README.md                          # Hướng dẫn cấu trúc và cách chạy
+├── LINKS.md                           # Liên kết mã nguồn, checkpoint, dữ liệu và tài liệu gốc
+├── requirements.txt                   # Danh sách thư viện Python
+├── src/
+│   ├── config.py                      # Hằng số, checkpoint, seed, resize, hai bộ prompt
+│   ├── data.py                        # Tiền xử lý ảnh, lập chỉ mục NIH, chia tập theo Patient ID
+│   ├── model_utils.py                 # Nạp checkpoint, mã hóa 64 token, trích xuất Z_I/Z_T, so nhánh text
+│   ├── metrics.py                     # Top-1 Acc, AUROC, chọn ngưỡng kappa_j, Macro-F1, lọc ca lỗi
+│   └── plotting.py                    # Xuất biểu đồ PNG 300 DPI
+├── scripts/
+│   ├── 01_inspect_and_cifar10.py      # Thống kê split NIH, kiểm tra nhánh text, CIFAR-10
+│   ├── 02_extract_nih_siglip384.py    # Trích xuất embedding NIH cho SigLIP-So400m-384
+│   ├── 03_extract_nih_medsiglip448.py # Trích xuất embedding NIH cho MedSigLIP-448
+│   ├── 04_benchmark_cost.py           # Đo độ trễ, thông lượng và Peak VRAM trên một GPU
+│   └── 05_analyze_and_export.py       # Tổng hợp kết quả và xuất report_assets/
+├── notebooks/                         # 5 notebook Kaggle chạy tương ứng với 5 script
+├── report_assets/
+│   ├── README.md                      # Mô tả các file kết quả
+│   ├── experiment_notes.md            # Tóm tắt số liệu chính
+│   ├── tables/                        # 8 bảng CSV
+│   ├── figures/                       # 9 biểu đồ PNG 300 DPI
+│   └── meta/                          # File JSON/TXT cấu hình, thông số và mã băm chia tập
 └── tests/
-    └── test_pipeline_logic.py         # Unit test & smoke test chạy local (không cần GPU)
+    └── test_pipeline_logic.py         # Kiểm thử đơn vị chạy trên CPU
 ```
 
-## 2. Chuẩn bị trước khi chạy trên Kaggle (qua GitHub)
+## 3. Môi trường và dữ liệu
 
-Repository công khai: **`https://github.com/HuynhThoai1/siglip-medsiglip-cxr-eval`**
+Cài đặt thư viện:
 
-1. **Xin quyền truy cập `google/medsiglip-448`:**
-   - Truy cập trang model trên Hugging Face, chấp nhận điều khoản *Health AI Developer Foundations*.
-   - Tạo **Read Access Token** và lưu vào **Kaggle Secrets** (*Add-ons → Secrets*) với tên khóa chính xác là `HF_TOKEN` (bật nút toggle cho notebook).
-2. **Import notebook trực tiếp từ GitHub (không cần nén zip upload code):**
-   - Trên mỗi tài khoản Kaggle: *File → Import Notebook → GitHub*, dán link repo và chọn notebook tương ứng (`notebooks/01_*.ipynb` .. `05_*.ipynb`), **hoặc** upload trực tiếp file `.ipynb`.
-   - Khi chạy, cell đầu tiên của mỗi notebook sẽ tự `git clone` (hoặc `git pull --ff-only`) bản code mới nhất về `/kaggle/working/siglip-medsiglip-cxr-eval`.
-3. **Bật Internet & GPU đồng bộ trên 4 tài khoản:**
-   - Bật **Internet = On** (để `git clone` và tải checkpoint từ Hugging Face).
-   - Chọn cùng loại GPU (**`T4 x1`** hoặc **`P100`**) trên cả 4 máy.
-   - Kaggle #4 **bắt buộc** chạy cả 2 model trong cùng 1 phiên trên 1 GPU (`cuda:0`) để so sánh Latency/VRAM công bằng.
-4. **Gắn dataset NIH ChestX-ray14 (`nih-chest-xrays/data`):**
-   - Bắt buộc gắn trên **Kaggle #2** và **Kaggle #3**.
-   - Khuyến nghị gắn thêm trên **Kaggle #1** (để xuất sớm thống kê phân bố nhãn & `split_sha256`).
-   - Không cần gắn trên **Kaggle #4** (benchmark dùng tensor giả lập).
+```bash
+pip install -r requirements.txt
+```
 
-## 3. Quy trình chạy song song 4 máy Kaggle
+- **Checkpoint Hugging Face:** `google/medsiglip-448` là kho có điều kiện truy cập (*gated repository*). Cần đăng ký chấp nhận điều khoản *Health AI Developer Foundations* và tạo biến môi trường (hoặc Kaggle Secret) tên `HF_TOKEN`.
+- **Dữ liệu:** CIFAR-10 tự động tải qua `torchvision`; NIH ChestX-ray14 gắn trực tiếp từ dataset Kaggle `nih-chest-xrays/data` (chi tiết đường dẫn tại [LINKS.md](LINKS.md)).
 
-| Máy Kaggle | Notebook | Dataset gắn kèm | Secret `HF_TOKEN` | Đầu ra lưu về |
-| :--- | :--- | :--- | :--- | :--- |
-| **Kaggle #1** | `01_kaggle_inspect_and_cifar10.ipynb` | `nih-chest-xrays/data` *(khuyến nghị)* | **Bắt buộc** | `/kaggle/working/outputs/kaggle_01/` |
-| **Kaggle #2** | `02_kaggle_extract_nih_siglip384.ipynb` | `nih-chest-xrays/data` *(bắt buộc)* | Tùy chọn | `/kaggle/working/outputs/kaggle_02/` |
-| **Kaggle #3** | `03_kaggle_extract_nih_medsiglip448.ipynb` | `nih-chest-xrays/data` *(bắt buộc)* | **Bắt buộc** | `/kaggle/working/outputs/kaggle_03/` |
-| **Kaggle #4** | `04_kaggle_benchmark_cost.ipynb` | Không cần | **Bắt buộc** | `/kaggle/working/outputs/kaggle_04/` |
+## 4. Hướng dẫn chạy lại
 
-> **Mẹo kiểm thử nhanh (1 phút):** Trước khi chạy toàn bộ ~38.000 ảnh NIH, hãy bỏ comment dòng `--max_samples 64` ở cell chạy script trong từng notebook để xác nhận `HF_TOKEN`, đường dẫn ảnh NIH và output hoạt động đúng. Sau đó chạy lại dòng full.
+### Chạy bằng Kaggle Notebooks
 
-## 4. Gom kết quả và xuất `report_assets/`
+Các notebook trong `notebooks/` tự lấy mã nguồn từ GitHub, kiểm tra thư viện và đọc `HF_TOKEN` từ Kaggle Secrets (bật `Internet = On` và GPU `T4 x1` hoặc `P100`):
 
-Sau khi 4 máy hoàn tất:
-1. Tải 4 thư mục đầu ra về đặt đúng vào:
-   - `code/outputs/kaggle_01/`
-   - `code/outputs/kaggle_02/`
-   - `code/outputs/kaggle_03/`
-   - `code/outputs/kaggle_04/`
-2. Chạy bước 5 (CPU, chỉ mất ~10–30 giây) bằng `notebooks/05_kaggle_analyze_and_export.ipynb` hoặc lệnh local:
-   ```bash
-   python scripts/05_analyze_and_export.py --outputs_dir outputs --assets_dir report_assets
-   ```
-   *(Tùy chọn truyền thêm `--nih_data_dir /duong/dan/nih` để vẽ luôn lưới 6 phim X-quang phân tích lỗi định tính.)*
-3. Script sẽ tự động:
-   - Kiểm tra chéo mã băm `split_sha256` giữa Kaggle #1, #2, #3 để đảm bảo **khớp 100% cùng tập Val và Test**.
-   - Xuất toàn bộ bảng `.csv` vào `report_assets/tables/`.
-   - Xuất toàn bộ biểu đồ 300 DPI `.png` vào `report_assets/figures/`.
-   - Sinh báo cáo tóm tắt tự động `report_assets/experiment_notes.md`.
+1. `01_kaggle_inspect_and_cifar10.ipynb` — gắn `HF_TOKEN` (tùy chọn gắn thêm `nih-chest-xrays/data`).
+2. `02_kaggle_extract_nih_siglip384.ipynb` — gắn `nih-chest-xrays/data`.
+3. `03_kaggle_extract_nih_medsiglip448.ipynb` — gắn `nih-chest-xrays/data` và `HF_TOKEN`.
+4. `04_kaggle_benchmark_cost.ipynb` — gắn `HF_TOKEN`, chạy cả hai mô hình tuần tự trên cùng một GPU.
+5. `05_kaggle_analyze_and_export.ipynb` — chạy trên CPU, gộp đầu ra của 4 notebook trên thành `report_assets/`.
 
-## 5. Kiểm thử logic trên máy local
+### Chạy bằng dòng lệnh (local)
+
+```bash
+python scripts/01_inspect_and_cifar10.py --output_dir outputs/kaggle_01 --batch_size 32
+python scripts/02_extract_nih_siglip384.py --nih_data_dir data/raw/nih --output_dir outputs/kaggle_02 --batch_size 32
+python scripts/03_extract_nih_medsiglip448.py --nih_data_dir data/raw/nih --output_dir outputs/kaggle_03 --batch_size 32
+python scripts/04_benchmark_cost.py --output_dir outputs/kaggle_04 --batch_sizes 1 8 16 32 --warmup 10 --repeats 50
+python scripts/05_analyze_and_export.py --outputs_dir outputs --assets_dir report_assets --nih_data_dir data/raw/nih
+```
+
+Các script `01`–`03` hỗ trợ cờ `--max_samples 64` để kiểm tra nhanh trước khi chạy toàn bộ dữ liệu.
+
+## 5. Kết quả và kiểm thử
+
+- Toàn bộ bảng số liệu, biểu đồ và thông số cấu hình đã chạy được lưu trong `report_assets/` (xem mô tả chi tiết tại [report_assets/README.md](report_assets/README.md) và tóm tắt số liệu tại [report_assets/experiment_notes.md](report_assets/experiment_notes.md)).
+- Chạy kiểm thử logic (không cần GPU):
 
 ```bash
 python -m unittest discover -s tests -v

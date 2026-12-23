@@ -156,7 +156,7 @@ def analyze_and_export(
 
     # --- 2. Tổng hợp thống kê NIH, Kiểm chứng nhánh text & CIFAR-10 từ Kaggle #1 ---
     notes_lines = [
-        "# Ghi chú kết quả thực nghiệm (tự động sinh cho Chương 4 & 5)",
+        "# Tóm tắt kết quả thực nghiệm",
         "",
         f"- **Mã băm chia tập (`split_sha256`):** `{verified_sha}` (0 bệnh nhân trùng Val/Test)",
         f"- **Tiền xử lý thống nhất:** resize `{RESIZE_METHOD}`, chuẩn hóa `[-1, 1]`, pad văn bản `{TEXT_MAX_LENGTH}` token",
@@ -179,7 +179,7 @@ def analyze_and_export(
         split_df = build_nih_stats_dataframe(split_stats_fb)
         split_df.to_csv(tables_dir / "nih_dataset_distribution.csv", index=False, encoding="utf-8")
         plot_nih_label_distribution(split_df, figures_dir / "nih_label_distribution.png")
-        print("[OK] Đã tự tính lại phân bố nhãn NIH từ output Kaggle #2/#3 (không cần chạy lại Kaggle #1).")
+        print("[OK] Đã tính lại phân bố nhãn NIH từ output Kaggle #2/#3.")
 
     if val_summary_fb is not None:
         notes_lines.extend([
@@ -348,10 +348,10 @@ def analyze_and_export(
         notes_lines.append("")
 
     notes_lines.extend([
-        "## 5. Lưu ý diễn giải khi viết Chương 4 & 5",
-        "- Nhấn mạnh **AUROC** là phép đo zero-shot không dùng nhãn/ngưỡng, còn **Macro-F1** là zero-shot *có ngưỡng giám sát* (chọn trên Val).",
-        "- Không quy toàn bộ chênh lệch cho dữ liệu y khoa vì độ phân giải (384→448) và checkpoint gốc ngay trước bước tinh chỉnh vẫn là biến nhiễu chưa tách riêng.",
-        "- Kết quả điểm đối sánh `P = σ(L)` chưa được hiệu chỉnh thành xác suất lâm sàng.",
+        "## 5. Giới hạn diễn giải",
+        "- `AUROC` là chỉ số không ngưỡng; `Macro-F1` phụ thuộc ngưỡng chọn trên tập Validation.",
+        "- Hai checkpoint khác nhau về độ phân giải (`384` vs `448`), điểm khởi đầu và trọng số nhánh văn bản, nên chưa tách riêng được đóng góp của dữ liệu y khoa.",
+        "- Điểm đối sánh `P = σ(L)` chưa được hiệu chỉnh thành xác suất lâm sàng.",
     ])
 
     notes_path = assets_dir / "experiment_notes.md"

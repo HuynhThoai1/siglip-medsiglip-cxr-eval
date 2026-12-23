@@ -1,7 +1,7 @@
-"""Cấu hình trung tâm (Single Source of Truth) cho toàn bộ thực nghiệm.
+"""Cấu hình chung cho toàn bộ thực nghiệm.
 
-Mọi hằng số, checkpoint, quy tắc tiền xử lý và hai bộ prompt cố định được khóa tại đây
-để đảm bảo 4 máy Kaggle chạy song song luôn cho kết quả đồng nhất và khớp Chương 3.
+Tập trung hằng số, tên checkpoint, quy tắc tiền xử lý và hai bộ prompt cố định
+để các lần chạy đều thống nhất với thiết kế ở Chương 3.
 """
 
 from __future__ import annotations

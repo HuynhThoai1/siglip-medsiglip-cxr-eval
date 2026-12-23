@@ -424,7 +424,7 @@ def run_nih_extraction(
         test_df = test_df.iloc[:max_samples].reset_index(drop=True)
         val_y = val_y[:max_samples]
         test_y = test_y[:max_samples]
-        print(f"[{model_key}] SMOKE MODE: giới hạn {max_samples} ảnh/tập.")
+        print(f"[{model_key}] Chế độ thử nhanh: giới hạn {max_samples} ảnh/tập.")
 
     image_paths = index_nih_image_paths(nih_data_dir)
     model, tokenizer, processor_info = load_siglip_checkpoint(spec.model_id, device, hf_token=hf_token)
