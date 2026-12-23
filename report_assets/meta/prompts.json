@@ -1,0 +1,78 @@
+{
+  "text_max_length": 64,
+  "cifar10": {
+    "template": "a photo of a {class}",
+    "classes": [
+      "airplane",
+      "automobile",
+      "bird",
+      "cat",
+      "deer",
+      "dog",
+      "frog",
+      "horse",
+      "ship",
+      "truck"
+    ],
+    "prompts": [
+      "a photo of a airplane",
+      "a photo of a automobile",
+      "a photo of a bird",
+      "a photo of a cat",
+      "a photo of a deer",
+      "a photo of a dog",
+      "a photo of a frog",
+      "a photo of a horse",
+      "a photo of a ship",
+      "a photo of a truck"
+    ]
+  },
+  "nih_pathologies": [
+    "Atelectasis",
+    "Cardiomegaly",
+    "Effusion",
+    "Infiltration",
+    "Mass",
+    "Nodule",
+    "Pneumonia",
+    "Pneumothorax",
+    "Consolidation",
+    "Edema",
+    "Emphysema",
+    "Fibrosis",
+    "Pleural_Thickening",
+    "Hernia"
+  ],
+  "nih_prompt_v1": {
+    "Atelectasis": "a chest X-ray showing atelectasis",
+    "Cardiomegaly": "a chest X-ray showing cardiomegaly",
+    "Effusion": "a chest X-ray showing effusion",
+    "Infiltration": "a chest X-ray showing infiltration",
+    "Mass": "a chest X-ray showing mass",
+    "Nodule": "a chest X-ray showing nodule",
+    "Pneumonia": "a chest X-ray showing pneumonia",
+    "Pneumothorax": "a chest X-ray showing pneumothorax",
+    "Consolidation": "a chest X-ray showing consolidation",
+    "Edema": "a chest X-ray showing edema",
+    "Emphysema": "a chest X-ray showing emphysema",
+    "Fibrosis": "a chest X-ray showing fibrosis",
+    "Pleural_Thickening": "a chest X-ray showing pleural thickening",
+    "Hernia": "a chest X-ray showing hernia"
+  },
+  "nih_prompt_v2": {
+    "Atelectasis": "frontal chest radiograph with findings of pulmonary atelectasis",
+    "Cardiomegaly": "frontal chest radiograph with findings of cardiomegaly and enlarged cardiac silhouette",
+    "Effusion": "frontal chest radiograph with findings of pleural effusion",
+    "Infiltration": "frontal chest radiograph with findings of pulmonary infiltration",
+    "Mass": "frontal chest radiograph with findings of lung mass",
+    "Nodule": "frontal chest radiograph with findings of pulmonary nodule",
+    "Pneumonia": "frontal chest radiograph with findings of pneumonia",
+    "Pneumothorax": "frontal chest radiograph with findings of pneumothorax",
+    "Consolidation": "frontal chest radiograph with findings of lung consolidation",
+    "Edema": "frontal chest radiograph with findings of pulmonary edema",
+    "Emphysema": "frontal chest radiograph with findings of pulmonary emphysema",
+    "Fibrosis": "frontal chest radiograph with findings of pulmonary fibrosis",
+    "Pleural_Thickening": "frontal chest radiograph with findings of pleural thickening",
+    "Hernia": "frontal chest radiograph with findings of hiatal hernia"
+  }
+}

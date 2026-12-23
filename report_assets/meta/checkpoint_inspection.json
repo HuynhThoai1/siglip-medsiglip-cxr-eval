@@ -1,0 +1,141 @@
+{
+  "configs": {
+    "siglip384": {
+      "model_type": "siglip",
+      "vision": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "num_hidden_layers": 27,
+        "num_attention_heads": 16,
+        "image_size": 384,
+        "patch_size": 14,
+        "num_channels": 3
+      },
+      "text": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "num_hidden_layers": 27,
+        "num_attention_heads": 16,
+        "max_position_embeddings": 64,
+        "vocab_size": 32000,
+        "projection_size": 1152
+      }
+    },
+    "medsiglip448": {
+      "model_type": "siglip",
+      "vision": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "num_hidden_layers": 27,
+        "num_attention_heads": 16,
+        "image_size": 448,
+        "patch_size": 14,
+        "num_channels": 3
+      },
+      "text": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "num_hidden_layers": 27,
+        "num_attention_heads": 16,
+        "max_position_embeddings": 64,
+        "vocab_size": 32000,
+        "projection_size": 1152
+      }
+    }
+  },
+  "logit_params": {
+    "siglip384": {
+      "logit_scale": 4.721466541290283,
+      "temperature_inv": 112.33287272335518,
+      "logit_bias": -16.54642105102539
+    },
+    "medsiglip448": {
+      "logit_scale": 2.305542469024658,
+      "temperature_inv": 10.029617533811994,
+      "logit_bias": -10.00291919708252
+    }
+  },
+  "tokenizer_exact_match_on_prompts": true,
+  "text_branch_comparison": {
+    "total_common_tensors": 438,
+    "tensors_only_in_siglip": [],
+    "tensors_only_in_medsiglip": [],
+    "num_same_shape": 438,
+    "num_exact_equal": 0,
+    "all_tensors_identical": false,
+    "max_abs_diff_overall": 8.190366744995117,
+    "median_cosine_sim_weights": 0.859591700160742,
+    "mean_cosine_sim_text_embeds": 0.24736331403255463,
+    "min_cosine_sim_text_embeds": 0.20523323118686676,
+    "max_cosine_sim_text_embeds": 0.31642699241638184
+  },
+  "environment": {
+    "timestamp_utc": "2026-12-23T03:42:05.888159+00:00",
+    "python": "3.13.16",
+    "platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "cuda_available": true,
+    "cuda_version": "13.0",
+    "gpu_name": "Tesla T4",
+    "gpu_vram_gb": 14.56
+  },
+  "resize_method": "BILINEAR",
+  "text_max_length": 64,
+  "use_amp_fp16": false,
+  "nih_split_sha256": "56c694f8bd8df389e454ae66ed96d12e6f6ade96ce4d9b1477e64593da6a2a51",
+  "processor_configs": {
+    "siglip384": {
+      "image_mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "image_std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "size": {
+        "height": 384,
+        "width": 384,
+        "longest_edge": null,
+        "shortest_edge": null,
+        "max_height": null,
+        "max_width": null,
+        "min_pixels": null,
+        "max_pixels": null
+      },
+      "resample": "3",
+      "do_resize": true,
+      "do_rescale": true,
+      "do_normalize": true
+    },
+    "medsiglip448": {
+      "image_mean": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "image_std": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "size": {
+        "height": 448,
+        "width": 448,
+        "longest_edge": null,
+        "shortest_edge": null,
+        "max_height": null,
+        "max_width": null,
+        "min_pixels": null,
+        "max_pixels": null
+      },
+      "resample": "3",
+      "do_resize": true,
+      "do_rescale": true,
+      "do_normalize": true
+    }
+  }
+}

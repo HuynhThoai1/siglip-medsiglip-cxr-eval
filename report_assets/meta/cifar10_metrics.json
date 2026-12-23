@@ -1,0 +1,7 @@
+{
+  "num_samples": 10000,
+  "prompt_template": "a photo of a {class}",
+  "siglip384_top1_acc": 0.9505,
+  "medsiglip448_top1_acc": 0.8846,
+  "delta_top1_acc": -0.06589999999999996
+}
