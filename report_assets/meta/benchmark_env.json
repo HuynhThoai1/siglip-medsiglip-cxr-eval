@@ -1,0 +1,23 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-12-23T02:37:53.630332+00:00",
+    "python": "3.13.16",
+    "platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "cuda_available": true,
+    "cuda_version": "13.0",
+    "gpu_name": "Tesla T4",
+    "gpu_vram_gb": 14.56
+  },
+  "batch_sizes": [
+    1,
+    8,
+    16,
+    32
+  ],
+  "warmup": 10,
+  "repeats": 50,
+  "text_max_length": 64,
+  "use_amp_fp16": false
+}

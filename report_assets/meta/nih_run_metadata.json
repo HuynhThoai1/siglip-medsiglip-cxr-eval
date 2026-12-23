@@ -1,0 +1,38 @@
+{
+  "siglip384": {
+    "model_key": "siglip384",
+    "model_id": "google/siglip-so400m-patch14-384",
+    "image_size": 384,
+    "num_patches": 729,
+    "resize_method": "BILINEAR",
+    "text_max_length": 64,
+    "use_amp_fp16": false,
+    "batch_size": 32,
+    "split_sha256": "56c694f8bd8df389e454ae66ed96d12e6f6ade96ce4d9b1477e64593da6a2a51",
+    "num_val_saved": 13025,
+    "num_test_saved": 25596,
+    "logit_scale": 4.721466541290283,
+    "temperature_inv": 112.33287272335518,
+    "logit_bias": -16.54642105102539,
+    "elapsed_seconds": 9511.07,
+    "note": "Trích từ các trường hợp lệ đầu file outputs/kaggle_02/nih_siglip384_meta.json (file gốc bị cắt ở cuối phần processor_config.size)"
+  },
+  "medsiglip448": {
+    "model_key": "medsiglip448",
+    "model_id": "google/medsiglip-448",
+    "image_size": 448,
+    "num_patches": 1024,
+    "resize_method": "BILINEAR",
+    "text_max_length": 64,
+    "use_amp_fp16": false,
+    "batch_size": 32,
+    "split_sha256": "56c694f8bd8df389e454ae66ed96d12e6f6ade96ce4d9b1477e64593da6a2a51",
+    "num_val_saved": 13025,
+    "num_test_saved": 25596,
+    "logit_scale": 2.305542469024658,
+    "temperature_inv": 10.029617533811994,
+    "logit_bias": -10.00291919708252,
+    "elapsed_seconds": 11584.04,
+    "note": "Trích từ các trường hợp lệ đầu file outputs/kaggle_03/nih_medsiglip448_meta.json (file gốc bị cắt ở cuối phần processor_config.size)"
+  }
+}

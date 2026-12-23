@@ -1,0 +1,7 @@
+case_category,image_index,patient_id,ground_truth,siglip384_pred,medsiglip448_pred
+Đúng đa nhãn (MedSigLIP),00008841_024.png,8841,"Effusion, Infiltration, Pneumothorax","Effusion (0.48), Atelectasis (0.46), Infiltration (0.44)","Pneumothorax (0.00), Effusion (0.00), Infiltration (0.00)"
+MedSigLIP thắng SigLIP,00018762_000.png,18762,Infiltration,"No Finding [top: Hernia (0.34), Atelectasis (0.10)]",Infiltration (0.00)
+MedSigLIP thắng SigLIP,00010625_017.png,10625,Infiltration,"No Finding [top: Cardiomegaly (0.25), Edema (0.07)]",Infiltration (0.00)
+Bỏ sót tổn thương nhỏ (Nodule),00019924_031.png,19924,"Atelectasis, Cardiomegaly, Effusion, Infiltration, Mass, Nodule, Consolidation, Edema","Infiltration (0.65), Effusion (0.36), Atelectasis (0.27)","No Finding [top: Effusion (0.00), Edema (0.00)]"
+Nghi vấn nhiễu nhãn (No Finding),00014083_005.png,14083,No Finding,"Pneumothorax (0.86), Effusion (0.76), Atelectasis (0.68)","Pneumothorax (0.00), Hernia (0.00), Infiltration (0.00)"
+Ca sai khác biệt cao,00016064_021.png,16064,"Atelectasis, Effusion, Mass, Nodule, Consolidation, Emphysema, Fibrosis","Pneumothorax (0.82), Emphysema (0.81), Effusion (0.80)","Pneumothorax (0.00), Pleural_Thickening (0.00), Effusion (0.00)"
