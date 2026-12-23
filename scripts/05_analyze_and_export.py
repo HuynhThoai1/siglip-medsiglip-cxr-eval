@@ -29,7 +29,7 @@ from src.config import (  # noqa: E402
     RESIZE_METHOD,
     TEXT_MAX_LENGTH,
 )
-from src.data import _summarize_split, build_nih_stats_dataframe, index_nih_image_paths  # noqa: E402
+from src.data import _summarize_split, build_nih_stats_dataframe, compute_split_sha256, index_nih_image_paths  # noqa: E402
 from src.metrics import (  # noqa: E402
     compute_multilabel_auroc,
     evaluate_cifar10,
@@ -61,12 +61,28 @@ def _load_model_nih_outputs(run_dir: Path, model_key: str) -> Dict:
     val_emb = np.load(run_dir / f"nih_{model_key}_val_emb.npy")
     test_emb = np.load(run_dir / f"nih_{model_key}_test_emb.npy")
     text_npz = np.load(run_dir / f"nih_{model_key}_text_emb.npz", allow_pickle=False)
-    meta = _load_json(run_dir / f"nih_{model_key}_meta.json")
+    meta_path = run_dir / f"nih_{model_key}_meta.json"
     val_y = np.load(run_dir / "nih_val_y.npy")
     test_y = np.load(run_dir / "nih_test_y.npy")
     val_meta_path = run_dir / "nih_val_meta.csv"
     val_meta = pd.read_csv(val_meta_path) if val_meta_path.is_file() else None
     test_meta = pd.read_csv(run_dir / "nih_test_meta.csv")
+    if meta_path.is_file():
+        meta = _load_json(meta_path)
+    else:
+        # Khôi phục split_sha256 trực tiếp từ nih_val_meta.csv + nih_test_meta.csv nếu thiếu *_meta.json
+        if val_meta is None:
+            raise FileNotFoundError(f"Thiếu cả {meta_path.name} và nih_val_meta.csv trong {run_dir}")
+        recovered_sha = compute_split_sha256(
+            val_meta["Image Index"].astype(str).tolist(),
+            test_meta["Image Index"].astype(str).tolist(),
+        )
+        meta = {
+            "model_key": model_key,
+            "split_sha256": recovered_sha,
+            "use_amp_fp16": "unknown (recovered without meta.json)",
+        }
+        print(f"[RECOVER] Thiếu {meta_path.name}; đã khôi phục split_sha256 từ CSV meta: {recovered_sha[:16]}...")
     return {
         "val_emb": val_emb,
         "test_emb": test_emb,

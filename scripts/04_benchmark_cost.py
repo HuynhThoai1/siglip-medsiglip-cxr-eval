@@ -44,6 +44,13 @@ def _sync(device: torch.device) -> None:
         torch.cuda.synchronize(device)
 
 
+def _reset_peak_memory(device: torch.device) -> None:
+    """Đặt lại thống kê đỉnh VRAM sau khi bộ cấp phát CUDA đã được khởi tạo."""
+    if device.type == "cuda" and torch.cuda.is_initialized():
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats(device)
+
+
 def benchmark_single_model(
     model_key: str,
     batch_sizes: List[int],
@@ -60,7 +67,6 @@ def benchmark_single_model(
 
     if device.type == "cuda":
         torch.cuda.empty_cache()
-        torch.cuda.reset_peak_memory_stats(device)
 
     t0 = time.perf_counter()
     model, tokenizer, _ = load_siglip_checkpoint(spec.model_id, device, hf_token=hf_token)
@@ -80,9 +86,7 @@ def benchmark_single_model(
     for bs in batch_sizes:
         dummy_images = torch.randn(bs, 3, spec.image_size, spec.image_size, device=device, dtype=torch.float32)
 
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
-            torch.cuda.reset_peak_memory_stats(device)
+        _reset_peak_memory(device)
 
         try:
             with torch.inference_mode():
@@ -173,6 +177,11 @@ def main() -> None:
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    if device.type == "cuda":
+        # Khởi tạo CUDA context và allocator trước khi gọi reset_peak_memory_stats
+        torch.cuda.init()
+        _ = torch.empty(1, device=device)
+        torch.cuda.synchronize(device)
 
     print(f"[BENCH] Device: {device} | batch_sizes={args.batch_sizes} | AMP fp16={args.use_amp_fp16}")
     all_rows: List[Dict] = []
@@ -201,7 +210,7 @@ def main() -> None:
         "use_amp_fp16": bool(args.use_amp_fp16),
     }
     with (out_dir / "benchmark_env.json").open("w", encoding="utf-8") as f:
-        json.dump(meta, f, indent=2, ensure_ascii=False)
+        json.dump(meta, f, indent=2, ensure_ascii=False, default=str)
 
     print(f"[DONE] Đã lưu kết quả benchmark -> {out_dir / 'benchmark_cost.csv'}")
 

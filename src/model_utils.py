@@ -16,8 +16,9 @@ import json
 import os
 import platform
 import time
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 import pandas as pd
@@ -96,6 +97,36 @@ def get_environment_info() -> Dict:
     return info
 
 
+def _to_jsonable(obj: Any) -> Any:
+    """Chuyển đệ quy các đối tượng cấu hình (SizeDict, namedtuple, numpy, Path...) sang kiểu JSON chuẩn."""
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, Path):
+        return str(obj)
+    if isinstance(obj, np.generic):
+        return obj.item()
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
+    if isinstance(obj, Mapping):
+        return {str(k): _to_jsonable(v) for k, v in obj.items()}
+    if hasattr(obj, "_asdict") and callable(obj._asdict):
+        return {str(k): _to_jsonable(v) for k, v in obj._asdict().items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [_to_jsonable(v) for v in obj]
+    if hasattr(obj, "to_dict") and callable(obj.to_dict):
+        try:
+            return _to_jsonable(obj.to_dict())
+        except Exception:
+            pass
+    try:
+        attrs = vars(obj)
+        if attrs:
+            return {str(k): _to_jsonable(v) for k, v in attrs.items() if not str(k).startswith("_")}
+    except TypeError:
+        pass
+    return str(obj)
+
+
 def load_siglip_checkpoint(
     model_id: str,
     device: torch.device,
@@ -103,14 +134,18 @@ def load_siglip_checkpoint(
 ) -> Tuple[AutoModel, AutoTokenizer, Dict]:
     """Nạp checkpoint ở độ chính xác gốc float32, bật chế độ eval và đóng băng trọng số."""
     token = resolve_hf_token(hf_token)
-    model = AutoModel.from_pretrained(model_id, token=token, torch_dtype=torch.float32)
+    try:
+        model = AutoModel.from_pretrained(model_id, token=token, dtype=torch.float32)
+    except TypeError:
+        # Tương thích transformers v4.x cũ chưa hỗ trợ tham số dtype
+        model = AutoModel.from_pretrained(model_id, token=token, torch_dtype=torch.float32)
     tokenizer = AutoTokenizer.from_pretrained(model_id, token=token)
 
     # Đọc cấu hình bộ xử lý ảnh để lưu vết kiểm toán (không dùng trực tiếp vì nhóm thống nhất resize)
     processor_info: Dict = {}
     try:
         processor = AutoImageProcessor.from_pretrained(model_id, token=token)
-        processor_info = {
+        processor_info = _to_jsonable({
             "image_mean": list(getattr(processor, "image_mean", [])),
             "image_std": list(getattr(processor, "image_std", [])),
             "size": getattr(processor, "size", None),
@@ -118,7 +153,7 @@ def load_siglip_checkpoint(
             "do_resize": getattr(processor, "do_resize", None),
             "do_rescale": getattr(processor, "do_rescale", None),
             "do_normalize": getattr(processor, "do_normalize", None),
-        }
+        })
     except Exception as exc:
         processor_info = {"error": str(exc)}
 
@@ -446,7 +481,7 @@ def run_nih_extraction(
         "environment": get_environment_info(),
     }
     with (output_dir / f"nih_{model_key}_meta.json").open("w", encoding="utf-8") as f:
-        json.dump(meta, f, indent=2, ensure_ascii=False)
+        json.dump(meta, f, indent=2, ensure_ascii=False, default=str)
 
     print(f"[{model_key}] Hoàn tất trong {elapsed:.1f}s -> {output_dir}")
     return output_dir

@@ -140,7 +140,7 @@ def main() -> None:
         stats_df = build_nih_stats_dataframe(splits["stats"])
         stats_df.to_csv(out_dir / "nih_split_summary.csv", index=False, encoding="utf-8")
         with (out_dir / "nih_split_stats.json").open("w", encoding="utf-8") as f:
-            json.dump(splits["stats"], f, indent=2, ensure_ascii=False)
+            json.dump(splits["stats"], f, indent=2, ensure_ascii=False, default=str)
         (out_dir / "split_sha256.txt").write_text(nih_split_sha + "\n", encoding="utf-8")
         print(f"[OK] NIH split_sha256: {nih_split_sha[:16]}... (0 trùng bệnh nhân)")
     except FileNotFoundError as exc:
@@ -155,6 +155,9 @@ def main() -> None:
     sig_logits, y_true_sig, sig_metrics = _run_cifar10_for_model(
         "siglip384", sig_model, sig_tok, device, args.batch_size, args.num_workers, args.max_samples, args.use_amp_fp16
     )
+    # Lưu sớm kết quả SigLIP-384 ngay khi chạy xong để không mất dữ liệu nếu bước sau lỗi
+    np.save(out_dir / "cifar10_siglip384_logits.npy", sig_logits)
+    np.save(out_dir / "cifar10_y_true.npy", y_true_sig)
     # Chuyển nhánh ảnh/text về CPU để giải phóng VRAM trước khi nạp MedSigLIP-448
     sig_model.to("cpu")
     gc.collect()
@@ -166,6 +169,7 @@ def main() -> None:
     med_logits, y_true_med, med_metrics = _run_cifar10_for_model(
         "medsiglip448", med_model, med_tok, device, args.batch_size, args.num_workers, args.max_samples, args.use_amp_fp16
     )
+    np.save(out_dir / "cifar10_medsiglip448_logits.npy", med_logits)
     med_model.to("cpu")
     gc.collect()
     if torch.cuda.is_available():
@@ -187,7 +191,7 @@ def main() -> None:
 
     diff_df.to_csv(out_dir / "text_weight_diff.csv", index=False, encoding="utf-8")
     with (out_dir / "checkpoint_inspection.json").open("w", encoding="utf-8") as f:
-        json.dump(inspection, f, indent=2, ensure_ascii=False)
+        json.dump(inspection, f, indent=2, ensure_ascii=False, default=str)
     print(
         "[OK] Kiểm chứng nhánh văn bản xong | all_tensors_identical="
         f"{inspection['text_branch_comparison']['all_tensors_identical']}"
@@ -195,10 +199,6 @@ def main() -> None:
 
     del sig_model, med_model
     gc.collect()
-
-    np.save(out_dir / "cifar10_siglip384_logits.npy", sig_logits)
-    np.save(out_dir / "cifar10_medsiglip448_logits.npy", med_logits)
-    np.save(out_dir / "cifar10_y_true.npy", y_true_sig)
 
     per_class_df = pd.DataFrame({
         "class_name": CIFAR10_CLASSES,
@@ -217,7 +217,7 @@ def main() -> None:
         "delta_top1_acc": med_metrics["top1_accuracy"] - sig_metrics["top1_accuracy"],
     }
     with (out_dir / "cifar10_metrics.json").open("w", encoding="utf-8") as f:
-        json.dump(cifar_summary, f, indent=2, ensure_ascii=False)
+        json.dump(cifar_summary, f, indent=2, ensure_ascii=False, default=str)
 
     print(
         f"[DONE] CIFAR-10 Top-1 | SigLIP-384: {sig_metrics['top1_accuracy']*100:.2f}% "

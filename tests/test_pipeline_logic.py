@@ -30,7 +30,7 @@ from src.metrics import (  # noqa: E402
     find_optimal_thresholds,
     sigmoid_np,
 )
-from src.model_utils import _extract_pooled_tensor, compute_scores  # noqa: E402
+from src.model_utils import _extract_pooled_tensor, _to_jsonable, compute_scores  # noqa: E402
 
 
 def _load_script_module(script_name: str):
@@ -181,6 +181,27 @@ class TestPipelineLogic(unittest.TestCase):
         tup = (torch.zeros(4, 2, 8), t)
         self.assertTrue(torch.equal(_extract_pooled_tensor(tup), t))
 
+    def test_to_jsonable_handles_sizedict_like_object(self) -> None:
+        class FakeSizeDict:
+            __slots__ = ("height", "width")
+
+            def __init__(self, height: int, width: int) -> None:
+                self.height = height
+                self.width = width
+
+            def __repr__(self) -> str:
+                return f"SizeDict(height={self.height}, width={self.width})"
+
+        payload = {
+            "size": FakeSizeDict(448, 448),
+            "nested": {"arr": np.array([1, 2]), "val": np.float32(0.5), "path": Path("a/b")},
+        }
+        dumped = json.dumps(_to_jsonable(payload), ensure_ascii=False)
+        loaded = json.loads(dumped)
+        self.assertEqual(loaded["nested"]["arr"], [1, 2])
+        self.assertAlmostEqual(loaded["nested"]["val"], 0.5, places=6)
+        self.assertIn("448", loaded["size"])
+
     def test_analyze_and_export_end_to_end_smoke(self) -> None:
         step5 = _load_script_module("05_analyze_and_export.py")
         rng = np.random.default_rng(2026)
@@ -327,6 +348,15 @@ class TestPipelineLogic(unittest.TestCase):
             fb_notes = (assets_fb / "experiment_notes.md").read_text(encoding="utf-8")
             self.assertIn("Tập Validation NIH:", fb_notes)
             self.assertIn("Tập Test NIH:", fb_notes)
+
+            # Kiểm tra khôi phục split_sha256 khi NB #2/#3 bị lỗi json.dump nên thiếu *_meta.json
+            (outputs / "kaggle_02" / "nih_siglip384_meta.json").unlink()
+            (outputs / "kaggle_03" / "nih_medsiglip448_meta.json").unlink()
+            assets_rec = tmp_path / "report_assets_recovered"
+            step5.analyze_and_export(outputs, assets_rec, nih_data_dir=nih_dir)
+            self.assertTrue((assets_rec / "tables" / "nih_main_results_prompt_v1.csv").is_file())
+            rec_notes = (assets_rec / "experiment_notes.md").read_text(encoding="utf-8")
+            self.assertIn(sha, rec_notes)
 
     def test_all_scripts_and_notebooks_valid(self) -> None:
         py_files = [
