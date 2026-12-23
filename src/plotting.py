@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import textwrap
 from typing import Dict, List
 
 import matplotlib
@@ -254,7 +255,7 @@ def plot_qualitative_grid(
     n = min(6, len(cases_df))
     rows = 2 if n > 3 else 1
     cols = 3
-    fig, axes = plt.subplots(rows, cols, figsize=(12.6, 4.5 * rows))
+    fig, axes = plt.subplots(rows, cols, figsize=(13.2, 5.4 * rows))
     axes_list = np.atleast_1d(axes).ravel()
 
     plotted = 0
@@ -268,13 +269,18 @@ def plot_qualitative_grid(
             continue
         with Image.open(image_path_map[img_name]) as im:
             ax.imshow(im.convert("L"), cmap="gray")
+        gt_wrapped = textwrap.fill(f"GT: {row['ground_truth']}", width=40)
+        sig_wrapped = textwrap.fill(f"SigLIP: {row['siglip384_pred']}", width=44)
+        med_wrapped = textwrap.fill(f"MedSigLIP: {row['medsiglip448_pred']}", width=44)
         ax.set_title(
-            f"{row['case_category']}\n{img_name} | GT: {row['ground_truth']}",
+            f"{row['case_category']}\n{img_name}\n{gt_wrapped}",
             fontsize=8.2,
+            pad=6,
         )
         ax.set_xlabel(
-            f"SigLIP: {row['siglip384_pred']}\nMedSigLIP: {row['medsiglip448_pred']}",
-            fontsize=7.0,
+            f"{sig_wrapped}\n{med_wrapped}",
+            fontsize=7.2,
+            labelpad=5,
         )
         ax.set_xticks([])
         ax.set_yticks([])
@@ -287,4 +293,5 @@ def plot_qualitative_grid(
     if plotted == 0:
         plt.close(fig)
         return None
-    return _save_fig(fig, out_path)
+    fig.subplots_adjust(hspace=0.45, wspace=0.14)
+    return _save_fig(fig, out_path, tight=False)

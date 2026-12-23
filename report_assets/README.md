@@ -26,7 +26,7 @@ Hai thành viên chỉ cần mở thư mục này trên GitHub để xem số li
 | **4.5.1** NIH kết quả chính (`prompt_v1`) | `tables/nih_main_results_prompt_v1.csv`, `figures/nih_auroc_comparison_v1.png`, `figures/nih_roc_curves.png` |
 | **4.5.2** Độ nhạy prompt (`prompt_v1` vs `prompt_v2`) | `tables/nih_prompt_sensitivity.csv`, `figures/nih_prompt_sensitivity_delta_auroc.png` |
 | **4.5.3** Ablation ngưỡng và phân bố điểm `P_ij` | `tables/nih_threshold_ablation.csv`, `figures/nih_score_distributions_medsiglip.png` |
-| **4.7.1** Phân tích lỗi trên 6 ca X-quang | `tables/nih_qualitative_cases.csv` *(chưa có ảnh `figures/nih_qualitative_grid.png` vì bước NB #5 chạy ở local không gắn thư mục ảnh gốc NIH)* |
+| **4.7.1** Phân tích lỗi trên 6 ca X-quang | `tables/nih_qualitative_cases.csv`, `figures/nih_qualitative_grid.png` |
 | **4.7.2** Bàn luận tổng hợp và giới hạn | `experiment_notes.md` (Mục 3, 5) và kết quả Mục 4.3 của Thành viên 1 |
 | **5.2 & 5.3** Hạn chế và hướng phát triển | `experiment_notes.md` |
 
